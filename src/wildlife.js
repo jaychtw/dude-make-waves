@@ -78,9 +78,16 @@ function buoyLine(scene){
     const pole=new T.Mesh(new T.CylinderGeometry(.14,.2,10),dark);pole.position.set(18*s,4,0);banner.add(pole);
     const buoy=new T.Mesh(new T.CylinderGeometry(.5,1,2.6),red);buoy.position.x=18*s;banner.add(buoy);
   }
+  // Reveal the checkers as the swimmer breaks through the surf. The beach
+  // fog would otherwise flatten the distant flag into a solid blue rectangle.
+  const signal=[red,gold,white,dark,flag.material];
+  for(const mat of signal){mat.fog=false;mat.transparent=true;}
   banner.position.z=-R.finish;return (p,t)=>{
-    banner.visible=R.finish-p.d<81;
-    if(banner.visible)for(let i=0;i<41;i++)banner.children[i].position.y=.05+.148*sin(t*2.8+i*.48);
+    const u=min(1,max(0,(p.d-R.surf+5)/23));
+    banner.visible=u>0;
+    if(!banner.visible)return;
+    for(const mat of signal)mat.opacity=u*u*(3-2*u);
+    for(let i=0;i<41;i++)banner.children[i].position.y=.05+.148*sin(t*2.8+i*.48);
   };
 }
 window.makeFlock=function(scene){
