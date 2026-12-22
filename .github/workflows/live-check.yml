@@ -1,0 +1,160 @@
+name: Verify the live hatchling race
+on:
+  push:
+    branches: [verify/moonlit-launch]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f1566adbb9392e44294d328765fe0566a29cb035
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+      - name: Verify public assets and exercise the game in Chrome
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {createHash} = require('node:crypto');
+          const {chromium} = require('playwright-core');
+          const origin = 'https://jollychubbystudio.com';
+          const slug = 'dude-make-waves', title = "Dude, Make Waves!";
+          const play = origin + '/' + slug + '/', detail = origin + '/games/' + slug + '/';
+          const card = '.work[data-project="' + slug + '"]';
+          const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+          async function get(url) {
+            assert.equal(new URL(url).origin, origin);
+            for (let n=0;n<4;n++) {
+              try {
+                const res = await fetch(url,{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(20000)});
+                assert.equal(res.status,200,url);
+                return Buffer.from(await res.arrayBuffer());
+              } catch (error) {
+                if (n===3) throw error;
+                await new Promise(resolve=>setTimeout(resolve,3000));
+              }
+            }
+          }
+          async function verifyFiles() {
+            const local = fs.readFileSync('index.html','utf8');
+            const sitemap=(await get(origin+'/sitemap.xml')).toString('utf8');
+            for (const target of [play,detail]) assert.ok(sitemap.includes('<loc>'+target+'</loc>'));
+            console.log('Sitemap verified for',play,detail);
+            const live = (await get(play)).toString('utf8');
+            assert.ok(live.includes('<body>'));
+            assert.equal(hash(live.slice(live.indexOf('<body>'))),hash(local.slice(local.indexOf('<body>'))));
+            const files = ['src','assets','vendor'].flatMap(dir=>fs.readdirSync(dir)
+              .filter(name=>!name.endsWith('.md')).map(name=>dir+'/'+name));
+            assert.equal(files.length,19);
+            for (let i=0;i<files.length;i+=4) {
+              await Promise.all(files.slice(i,i+4).map(async path=>{
+                const fingerprint=hash(fs.readFileSync(path));
+                assert.equal(hash(await get(play+path)),fingerprint,path);
+                console.log('Matched',path,fingerprint);
+              }));
+            }
+            console.log('Matched all',files.length,'deployed files and HTML body to f1566adb.');
+          }
+          const covers = {};
+          async function checkArt(img,w) {
+            await img.scrollIntoViewIfNeeded();
+            assert.ok(await img.isVisible());
+            const url = await img.evaluate(async el=>{await el.decode();return el.currentSrc;});
+            const path = new URL(url).pathname;
+            assert.ok(path.startsWith('/assets/covers/games/'+slug+'.'+w+'.'),path);
+            assert.match(path,/\.[a-f0-9]{12}\.webp$/);
+            const short=path.split('.').at(-2);
+            assert.equal(hash(await get(url)).slice(0,12),short);
+            const dimensions=await img.evaluate(async(el,url)=>{
+              const image=new Image();image.src=url;await image.decode();
+              return [image.naturalWidth,image.naturalHeight];
+            },url);
+            assert.deepEqual(dimensions,[w,w*9/16]);
+            console.log('Verified',path,dimensions);
+            covers[w]=url;
+          }
+          async function test(browser,mobile) {
+            const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:760,height:428},
+              deviceScaleFactor:mobile?1:2,isMobile:mobile,hasTouch:mobile,locale:'en-US',reducedMotion:'reduce'});
+            page.setDefaultTimeout(180000);
+            const errors=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            page.on('console',m=>{if(m.type()==='error'&&/webgl|shader|uncaught/i.test(m.text()))errors.push(m.text().slice(0,220));});
+            page.on('response',r=>{if(r.url().startsWith(play)&&r.status()>=400)errors.push(r.status()+' '+r.url());});
+            const btn = id=>page.locator('#act-'+id);
+            try {
+              const target = mobile ? detail : origin+'/';
+              const resp=await page.goto(target,{waitUntil:'domcontentloaded'});
+              assert.equal(resp.status(),200);
+              const link=page.locator(mobile?'a.primary-action':card);
+              assert.equal(await link.getAttribute('href'),'/'+slug+'/');
+              const heading=page.locator(mobile?'.detail h1':card+' h2');
+              assert.equal((await heading.textContent()).trim(),title);
+              assert.equal(await heading.getAttribute('data-zh'),'老兄，掀起浪花吧！');
+              const lang=page.locator('.language-toggle');
+              await lang.click();
+              assert.equal(await heading.textContent(),'老兄，掀起浪花吧！');
+              assert.equal(await page.locator('html').getAttribute('lang'),'zh-TW');
+              const art=page.locator(mobile?'.detail .work-media img':card+' img');
+              assert.match(await art.getAttribute('alt'),/小綠蠵龜/);
+              await lang.click();
+              assert.equal(await heading.textContent(),title);
+              console.log('Verified both languages on',target);
+              await checkArt(page.locator(mobile?'.detail .work-media img':card+' img'),mobile?480:960);
+              if(mobile) {
+                assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),covers[960]);
+                await link.tap();
+              } else await link.click();
+              await page.waitForURL(play);
+              await btn('race').waitFor();
+              assert.equal(await page.title(),title);
+              assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),covers[960]);
+              assert.equal(await page.locator('meta[name="twitter:image"]').getAttribute('content'),covers[960]);
+              const names=await page.locator('button[id^="act-turtle"]').evaluateAll(nodes=>nodes.map(b=>b.getAttribute('aria-label')).sort());
+              assert.deepEqual(names,['ALBINO','GREEN TURTLE','HAWKSBILL','LEATHERBACK','OLIVE RIDLEY']);
+              assert.ok(await page.locator('#world').evaluate(c=>{
+                const gl=c.getContext('webgl2')||c.getContext('webgl');
+                return gl&&!gl.isContextLost()&&gl.drawingBufferWidth>0;
+              }));
+              console.log(mobile?'Portrait detail Play link':'Desktop catalog card','opened',page.url(),names);
+              if(mobile) {
+                await btn('turtle2').tap();
+                await page.locator('#status').filter({hasText:'HAWKSBILL'}).waitFor({state:'attached'});
+                console.log('Selected Hawksbill through touch controls.');
+              } else {
+                await btn('lang').click();
+                await page.getByRole('button',{name:'衝向大海！',exact:true}).waitFor();
+                assert.equal(await page.locator('html').getAttribute('lang'),'zh-Hant');
+                await btn('lang').click();
+                await btn('turtle4').click();
+                await page.locator('#status').filter({hasText:'ALBINO'}).waitFor({state:'attached'});
+                await btn('race').click();
+                await btn('pause').waitFor();
+                await page.keyboard.down('ArrowUp');
+                await page.waitForFunction(()=>/^(Go!|PEARL)/.test(document.getElementById('status').textContent));
+                console.log('Albino reached the start of the race',await page.locator('#status').textContent());
+                await page.keyboard.up('ArrowUp');
+                await page.keyboard.press('ArrowDown');
+                await page.keyboard.press('p');
+                await btn('resume').waitFor();
+                assert.equal(await page.locator('#status').textContent(),'Paused');
+                console.log('Language switch and pause verified.');
+              }
+              assert.deepEqual(errors,[]);
+            } finally {await page.close();}
+          }
+          (async()=>{
+            await verifyFiles();
+            const browser=await chromium.launch({channel:'chrome',headless:true,
+              args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+            try {await test(browser,false);await test(browser,true);}
+            finally {await browser.close();}
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          NODE
