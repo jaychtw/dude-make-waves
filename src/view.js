@@ -23,21 +23,22 @@ window.makeView=function(renderer,sky){
   light(menu,true);front.position.z=20;
   const contact=softContact();
   function decal(width,length,strength,group){
-    const m=new T.Mesh(new T.PlaneGeometry(width,length),new T.MeshBasicMaterial({map:contact,transparent:true,depthWrite:false,opacity:strength}));
+    const m=new T.Mesh(new T.PlaneGeometry(width,length,4,4),new T.MeshBasicMaterial({map:contact,transparent:true,depthWrite:false,opacity:strength}));
     m.renderOrder=1;group.add(m);return m;
   }
   const models=R.stats.map((_,id)=>{
     const g=new T.Group(),m=Hatchlings.create(id,2);
-    const base=decal(2.66,.52,.84,g),shadow=decal(1.66,.53,.84,g);
+    const base=decal(2.55,.70,.72,g),shadow=decal(1.73,.48,.90,g);
     base.position.set(0,0,-1.8);shadow.position.set(0,-.026,-1.7);g.add(m);menu.add(g);
-    return {m,g,base,shadow};
+    const fins=Array.from({length:4},(_,j)=>decal(j<2?.78:.69,j<2?.24:.22,.68,g));
+    return {m,g,base,shadow,fins};
   });
   function preview(s,w,h,layout){
     renderer.setClearColor(0,0);renderer.clear();
     front.left=-5*w/h;front.right=5*w/h;front.top=5;front.bottom=-5;front.updateProjectionMatrix();
     const t=s.calm?1:s.t;
     for(const {id,x,y,width,main,face} of layout){
-      const {m,g,base}=models[id];
+      const {m,g,base,shadow,fins}=models[id];
       g.scale.setScalar(width*10/(h*2.18));
       g.position.set((x-w*.5)/h*10,(h*.5-y)/h*10,main?3:0);
       m.rotation.set(.265,PI+face+(main?s.turn:0)+.043*sin(t*1.53+id),0,'XYZ');
@@ -45,7 +46,15 @@ window.makeView=function(renderer,sky){
       const v=main?1:.65;
       m.children[0].material.color.setRGB(v,v*(main?1:1.06),v*(main?1:1.16));
       m.userData.pose(t,{mode:main&&t%5.1<2.35?'cheer':'idle',phase:id*.44});
-      base.position.y=-.005;
+      base.position.y=.06;
+      shadow.position.y=.052;
+      const a=m.rotation.y;
+      for(let k=0;k<4;k++){
+        const fin=fins[k],x=(k%2?1:-1)*(k<2?.724:.464),z=k<2?-.30:.58;
+        fin.position.set(x*cos(a)+z*sin(a),-.262*(-x*sin(a)+z*cos(a))+.03,-1.74);
+        fin.rotation.z=.25*sin(2*a);
+        fin.material.opacity=main&&k===1&&t%5.1<2.35?.17:.67;
+      }
     }
     renderer.render(menu,front);
   }
@@ -90,14 +99,14 @@ window.makeView=function(renderer,sky){
     const lift=2.72+1.66*slim-.5*water;
     const cx=x-.72*turn+.12+lag*sin(t*52);
     cam.position.set(cx,y+lift+lag*cos(t*43),-d+follow);
-    const pitch=.191+grade*.64+.126*slim-.029*water;
+    const pitch=.201+grade*.54+.124*slim-.016*water;
     const heading=-.16*turn+.02;
     cam.rotation.set(-pitch,heading,sway,'YXZ');cam.updateMatrixWorld();
     shore({race:r,t},-heading/(2*a*Math.tan(cam.fov*PI/360)),a,.219+.034*slim+.028*water);
     beach?.update(r,t,dt);
     for(const f of r.racers){
       const gap=f.d-d,xd=f.x-x,b=pack[f.index],hero=!f.index;
-      const near=gap>-(abs(xd)<1.48?1.04:2.1) && gap<67 && (abs(xd)<(gap+follow)*Math.tan(cam.fov*PI/360)*a*1.41+2.6);
+      const near=gap>-(abs(xd)<1.38?1.04:2.30) && gap<67 && (abs(xd)<(gap+follow)*Math.tan(cam.fov*PI/360)*a*1.41+2.6);
       b.m.visible=b.shadow.visible=near;
       if(!near)continue;
       const lod=hero?2:gap>(quality<.8?9:17)?0:1;
@@ -108,12 +117,13 @@ window.makeView=function(renderer,sky){
       const g=R.slope(f.x,f.d),ground=R.height(f.x,f.d);
       const swim=sat((f.d-675)*.105),bob=.102*sin(f.d*.82+t*2.+sin(f.x*.5)*.43);
       const stunned=min(1,f.hit*3);
-      m.position.set(f.x,ground+.028+swim*(bob-.20)+stunned*.105,-f.d);
+      m.position.set(f.x,ground+.008+swim*(bob-.246)+stunned*.105,-f.d);
       m.rotation.set(-g+.053*swim*cos(t*6.7+f.d)+.17*stunned,yaw,-lean*.035+.26*stunned*sin(t*24),'YXZ');
       m.scale.setScalar(hero?1.12:1);
       m.userData.pose(t,{mode:f.v<.1?'idle':f.mode,speed:sat(f.v/16),steer:lean,phase:f.phase,blink:f.hit>.24});
-      shadow.position.set(f.x-.055,ground+.048,-f.d+.12);
-      shadow.rotation.set(-PI/2-g,0,-yaw);
+      shadow.position.set(f.x-.055,ground+.052,-f.d+.09);
+      const across=R.height(f.x+.5,f.d)-R.height(f.x-.5,f.d);
+      shadow.rotation.set(-PI/2-g,across,-yaw,'XYZ');
       shadow.material.opacity=(hero?.93:.82)*(1-.81*swim);
       shadow.scale.setScalar(hero?1.14:.96);
     }

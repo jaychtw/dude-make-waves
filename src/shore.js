@@ -40,10 +40,10 @@ function makeShore(scene,image){
       float x=q.x-.5+heading;
       float y=q.y-1.+band;
       float u=clamp(x*aspect*1.19,-.177,.177);
-      float rem=x-u/max(1.19*aspect,.01);u+=.323*rem/sqrt(rem*rem+.099);
+      float rem=x-u/max(1.19*aspect,.01);u+=.323*rem/sqrt(rem*rem+.102);
       float v=.325+y*(y>0.?2.13:2.53);
       float water=1.-smoothstep(.312,.325,v);
-      vec2 uv=vec2(.5+u,v);
+      vec2 uv=vec2(.5+u,v < .022 ? .022+(.022-v)*.68:v);
       uv.x+=water*.003*sin(time*1.8+v*189.);
       uv.y+=water*.0045*sin(time*1.5+x*18.+v*38.);
       vec3 c=texture2D(map,uv).rgb;
@@ -105,11 +105,12 @@ function makeShore(scene,image){
         vec3 r=texture2D(grain,vec2(.063*x,.143*d+time*.083)).rgb-.5;
         vec3 m=texture2D(grain,vec2(x*.094-time*.025,d*.62+time*.155)).rgb-.5;
         float crest=sin(d*.82+time*2.+sin(x*.5)*.43+r.x*.7);
-        float chop=.38*crest+1.7*m.x+1.19*r.x+.57*medium.g+.12*fine.g;
+        float crossChop=texture2D(grain,vec2(.076*x-.095*d,.289*d+time*.17)).g-.5;
+        float chop=.265*crest+1.42*m.x+1.10*r.x+.45*medium.g+.16*fine.g+.52*crossChop;
         float spec=pow(sat(.71*streak+.24+chop*.69),6.);
-        vec3 water=mix(vec3(.026,.17,.31),vec3(.035,.67,.725),sat(.41+chop*.42+r.x+.225*crest));
+        vec3 water=mix(vec3(.026,.17,.31),vec3(.035,.67,.725),sat(.365+chop*.46+r.x+.185*crest));
         water+=vec3(.76,.93,1.)*(spec*(.27+streak*.84)+.16*streak+.06*fine.g);
-        float foam=smoothstep(.67,1.13,crest*.43+chop*.44+r.y*.49+medium.r*.7+.15*fine.b);
+        float foam=smoothstep(.615,1.067,crest*.43+chop*.44+r.y*.49+medium.r*.7+.15*fine.b);
         float edge=(1.-smoothstep(0.,3.6,abs(coast-1.1)))*(.95+.56*r.g);
         foam=max(foam,sat(edge+.085*chop));
         color=mix(color,mix(water,vec3(.87,.97,1.)+.19*fine.g,foam),smoothstep(-1.,.26,coast));
@@ -118,6 +119,8 @@ function makeShore(scene,image){
       float finish=abs(d-784.);
       if(finish<1.)color=mix(color,vec3(1.,.84,.34),1.-smoothstep(.08,.24,finish));
       color+=dawn*vec3(.18,.075,.013);
+      float shade=1.-.145*smoothstep(.42,1.51,abs(angle));
+      color*=shade;
       float haze=smoothstep(24.,80.,dist);
       color=mix(color,vec3(.5,.678,.798),.63*haze);
       gl_FragColor=vec4(color,1.-smoothstep(69.,82.,dist));
@@ -128,7 +131,7 @@ function makeShore(scene,image){
   mat.blending=T.CustomBlending;mat.blendSrc=T.SrcAlphaFactor;mat.blendDst=T.OneMinusSrcAlphaFactor;mat.blendSrcAlpha=T.OneFactor;mat.blendDstAlpha=T.OneMinusSrcAlphaFactor;
   let pieces=[];
   for(let i=-1;i<30;i++){
-    const start=i*32,geo=new T.PlaneGeometry(112,32,144,64);
+    const start=i*32,geo=new T.PlaneGeometry(112,32,96,56);
     const a=geo.attributes.position,n=geo.attributes.normal;
     for(let j=0;j<a.count;j++){
       let x=a.getX(j),d=start+16+a.getY(j);

@@ -53,7 +53,32 @@ async function smoke(browser,touch){
     await press('pause');
     await button('resume').waitFor();
     assert.equal(await status.textContent(),'Paused');
-    await press('resume');await button('pause').waitFor();await press('pause');await press('home');await button('race').waitFor();
+    await press('resume');await button('pause').waitFor();await press('pause');
+    if(!touch){
+      // Keep the actual 60 Hz collision and actor updates, but sample the display
+      // less frequently on software GL. Never change the shipping game clock.
+      await page.evaluate(()=>{
+        const step=WavesRace.Race.prototype.step;
+        let clock=-1;
+        window.passedZones=[];
+        WavesRace.Race.prototype.step=function(h,input){
+          const frame=performance.now();
+          if(frame-clock>20){
+            clock=frame;
+            step.call(this,2.25,{...input,slide:true});
+            window.passedZones.push(this.zone);
+          }else step.call(this,h,input);
+        };
+      });
+      await press('resume');
+      await button('restart').waitFor();
+      const phases=await page.evaluate(()=>[...new Set(window.passedZones)]);
+      assert.deepEqual(phases,[0,1,2,3,4]);
+      assert.match(await status.textContent(),/^Place /);
+      console.log('Accelerated simulation reached open water and results');
+      await press('restart');await button('pause').waitFor();await press('pause');
+    }
+    await press('home');await button('race').waitFor();
     assert.deepEqual(errors,[]);
     console.log('Selection, race start, tuck and pause passed');
   }finally{await page.close();}

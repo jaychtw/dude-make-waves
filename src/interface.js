@@ -120,13 +120,14 @@ window.makeUI=(cv,poster,logo)=>{
  function stats(cx,y,w){
    const u=w/303,card=names[S.id][Z],d=R.stats[S.id];
    c.save();c.translate(cx,0);c.scale(u,u);y/=u;
+   halo(0,y+182,209,'#08162df4');
    for(let side of [-1,1])rope(side*112,y+4,1.05);
    wood(0,y+36,303,68);
    text(card,0,y+34,40,cream,254);
    const k=y+74;ink('#452714',4,2);path([-93,k-16,93,k-16,87,k,93,k+16,-93,k+16,-87,k,-93,k-16],'#f9ce78',1.8,'#b55722');clear();
    text(roles[S.id][Z],0,k-1,24,'#fff2c7',158);
    shell(-129,y+70,12,false,-.41);shell(128,y+70,12,false,.41);
-   halo(0,y+182,209,'#08162df4');
+
    ['speed','slide','shell','focus'].forEach((name,i)=>{
      const Y=y+110+37*i;
      text([['SPEED','速度'],['SLIDE','滑行'],['SHELL','防禦'],['FOCUS','專注']][i][Z],-112,Y,19.6,'#f0f8ff',138,'left');
@@ -144,18 +145,18 @@ window.makeUI=(cv,poster,logo)=>{
  }
  function choose(){
    const w=W,h=H,u=U;
-   const lw=portrait?min(w*.549,h*.297):min(w*.302,h*.534);
+   const lw=portrait?min(w*.522,h*.297):min(w*.302,h*.534);
    const lx=portrait?.014*w:max(.018*w,13*u);
    c.drawImage(logo,lx,0,lw,lw*logo.height/logo.width);
    const cy=lw*logo.height/logo.width+lw*.056;
    wood(lx+lw*.5,cy,lw*.809,lw*.114);
    text(word('SELECT YOUR HATCHLING','選擇你的小海龜'),lx+lw*.5,cy-lw*.006,lw*.069,cream,lw*.74);
-   const sw=portrait?min(w*.409,h*.23):min(w*.25,h*.429);
+   const sw=portrait?min(w*.429,h*.256):min(w*.25,h*.429);
    stats(w-sw*(portrait?.55:.61),sw*.131,sw);
-   const compact=h/w>1.29,heroY=compact?h*.711:h*.783;
-   const focusWidth=compact?min(w*.667,h*.38):min(w*.304,h*.523);
+   const compact=h/w>1.29,heroY=compact?h*.699:h*.783;
+   const focusWidth=compact?min(w*.669,h*.391):min(w*.304,h*.523);
    // Side racers are directly selectable even on a narrow portrait screen.
-   const Y=compact?[.492,.436,.711,.436,.492]:[.718,.627,.783,.627,.718];
+   const Y=compact?[.516,.454,.699,.454,.516]:[.718,.627,.783,.627,.718];
    const X=compact?[.126,.366,.5,.634,.874]:[.132,.306,.50,.694,.868];
    const sz=compact?[.254,.243,0,.243,.254]:[.224,.184,0,.184,.224];
    for(let i=0;i<5;i++){
@@ -169,7 +170,7 @@ window.makeUI=(cv,poster,logo)=>{
      btn('turtle'+id,names[id][Z],x,y-bh*.43,bw,bh);
    }
    const ah=compact?w*.134:min(w*.064,h*.112);
-   const dx=compact?.402*w:focusWidth*.559;
+   const dx=compact?.402*w:focusWidth*.576;
    arrow('prev',w/2-dx,heroY-.011*h,-1,ah);arrow('next',w/2+dx,heroY-.011*h,1,ah);
    const pitch=compact?w*.086:clamp(w*.034,24,h*.061);
    const dotY=compact?h*.784:h*.916;
@@ -220,7 +221,11 @@ window.makeUI=(cv,poster,logo)=>{
      path([cos(a)*(i%5?59:52),5+sin(a)*(i%5?59:52),cos(a)*65,5+sin(a)*65],i<=30*r?(i>24?'#ffd08b':mint):'#6c8592',i%5?1.6:3.3);}
    circle(69*cos(2.75+3.94*r),5+69*sin(2.75+3.94*r),5,'#fff4a6','#e59d35',2);
    text(Math.round(p.v*3.6),0,1,55,'#f3fcff',86);text(word('KM/H','公里／時'),0,36,19,mint,89);
-   const s=p.mode==='swim'?word('SPRINT','衝刺'):word('SHELL SLIDE','滑行蓄力');
+   const s=p.mode==='swim'?word('SPRINT','衝刺'):p.boost>0?word('BOOST','加速'):word('SHELL SLIDE','滑行蓄力');
+   if(p.mode!=='swim'){
+     const a=2.75+3.94*.25;
+     path([cos(a)*81,5+sin(a)*81,cos(a)*98,5+sin(a)*98],gold,2);
+   }
    text(s,0,-106,20,mint,138);shell(-68,51,18,false,-.67);c.restore();
  }
  function bar(r,p){
@@ -229,10 +234,10 @@ window.makeUI=(cv,poster,logo)=>{
    c.save();c.translate(q*21,q*19);c.scale(q,q);
    const track=portrait?192:300;
    wood(track/2+4,37,track,51);
-   rect(77,31,track-97,12,6,'#3c271f','#edcb88',1.5);
-   const advance=max(1,(track-97)*p.d/R.finish);
-   rect(77,31,advance,12,6,grad(30,13,'#fff5c8','#ffcf63','#e58a36'));
-   ink('#f9db6f',8,0);circle(77+advance,37,6.3,'#fdf3d4');clear();
+   rect(104,31,track-127,12,6,'#3c271f','#edcb88',1.5);
+   const advance=max(1,(track-127)*p.d/R.finish);
+   rect(104,31,advance,12,6,grad(30,13,'#fff5c8','#ffcf63','#e58a36'));
+   ink('#f9db6f',8,0);circle(104+advance,37,6.3,'#fdf3d4');clear();
    shell(track-14,43,11,true,.18);
    wood(47,37,102,72);
    text(p.rank,36,34,53,cream,52);text(suffix(p.rank),73,22,22,cream,30);
@@ -316,7 +321,8 @@ window.makeUI=(cv,poster,logo)=>{
  }
  function panel(){
    const help=S.mode==='help',paused=S.mode==='pause',r=S.race,finished=r?.status==='finish';
-   const cw=help?735:560,ch=help?582:508;
+   const tall=help&&H/W>1.31;
+   const cw=help?tall?480:735:560,ch=help?tall?816:582:508;
    const u=min(W*.937/cw,H*.909/ch),x=W/2,y=H/2;
    c.fillStyle='#03132894';c.fillRect(0,0,W,H);
    c.save();c.translate(x,y);c.scale(u,u);c.translate(0,-ch/2);
@@ -347,13 +353,23 @@ window.makeUI=(cv,poster,logo)=>{
        ['PAUSE','Press P or Esc. Reach the finish before dawn.']
      ];
      hints.forEach(([a,t],i)=>{
+       if(tall){
+         const y0=104+97*i;
+         text(a,0,y0,26,mint,416);
+         let n=t.length>>1;
+         if(!Z){while(n<t.length&&t[n]!==' ')n++;}
+         text(t.slice(0,n),0,y0+29,23.5,'#f5f8ef',415);
+         text(t.slice(n).trim(),0,y0+54,23.5,'#f5f8ef',415);
+         path([-193,y0+75,193,y0+75],'#78d6e332',1);
+         return;
+       }
        const yy=116+58*i;
        text(a,-308,yy,28,mint,89,'left');
        text(t,-199,yy,23.5,'#f5f8ef',505,'left');
        path([-308,yy+28,307,yy+28],'#78d6e332',1);
      });
-     text(word('Gamepad   •   Steer with stick   /   RT slide   /   A tuck','手把   •   左搖桿轉向   /   RT 滑行   /   A 縮殼'),0,462,21,gold,609);
-     hit('back',word('GOT IT','了解'),0,523,245,63,true);
+     text(word('Gamepad   •   Steer with stick   /   RT slide   /   A tuck','手把   •   左搖桿轉向   /   RT 滑行   /   A 縮殼'),0,tall?680:462,tall?20:21,gold,tall?420:609);
+     hit('back',word('GOT IT','了解'),0,tall?752:523,245,63,true);
    }else if(paused){
      text(zones[r.zone][Z]+'   ·   '+clock(Math.ceil(r.limit-r.time)),0,112,32,mint,450);
      hit('resume',word('RESUME','繼續比賽'),0,188,328,72,true);
@@ -379,10 +395,14 @@ window.makeUI=(cv,poster,logo)=>{
  function backdrop(canvas){
    const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
    const aspect=w/h,z=poster.width/poster.height;
-   if(aspect>.98)ctx.drawImage(poster,0,0,w,h);
+   if(aspect>=1.28&&aspect<=2.19)ctx.drawImage(poster,0,0,w,h);
+   else if(aspect>2.19)ctx.drawImage(poster,0,0,w,w/z);
    else{
-     const scale=h/poster.height;
-     ctx.drawImage(poster,(w-poster.width*scale)*.53,0,poster.width*scale,h);
+     const marginTop=aspect<.76?h*.111:0;
+     const scale=(h-marginTop)/poster.height;
+     const margin=w*.5-poster.width*scale*.563;
+     ctx.drawImage(poster,0,0,poster.width,3,margin,0,poster.width*scale,marginTop+1);
+     ctx.drawImage(poster,margin,marginTop,poster.width*scale,h-marginTop);
      const g=ctx.createLinearGradient(0,0,0,h*.44);
      g.addColorStop(0,'#04152b91');g.addColorStop(1,'#06193800');ctx.fillStyle=g;ctx.fillRect(0,0,w,h*.44);
    }

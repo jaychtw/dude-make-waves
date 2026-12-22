@@ -28,7 +28,7 @@ function trails(scene){
         float mode=mod(mark.w,4.);
         float opacity=(mainTurtle?.82:.53)*(1.-smoothstep(.34,1.8,age));
         float jitter=.5*sin(s*37.14)+.31*sin(30.*x+s*23.4)+.19*sin(s*10.91);
-        float edge=a+.03*jitter;
+        float edge=a+.012*jitter;
         float hollow=1.-smoothstep(.34,.48,edge);
         float rim=smoothstep(.44,.51,edge)*(1.-smoothstep(.55,.72,edge));
         vec3 dark=vec3(.115,.074,.085),sun=vec3(1.,.87,.71);
@@ -42,17 +42,18 @@ function trails(scene){
         }
         if(d>516.||mode>1.5){
           float spread=smoothstep(.0,.42,age);
-          float line=abs(edge-.48-spread*.24-.08*jitter);
+          float line=abs(edge-.48-spread*.22-.045*jitter);
           float spray=1.-smoothstep(.008,.16+spread*.06,line);
           float wet=smoothstep(516.,530.,d);
           col=mix(col,vec3(.6,1.,1.),wet);
-          alpha=mix(alpha,(.09+spray*.91)*(1.-smoothstep(.17,.81,age)),wet);
+          alpha=mix(alpha,(.07+spray*.82)*(1.-smoothstep(.17,.81,age)),wet);
           if(mode>1.5&&mainTurtle){
             float glow=(1.-smoothstep(.006,.086,abs(edge-.72-age*.52)))*(1.-smoothstep(.0,.48,age));
             col=mix(col,vec3(.38,.98,1.),glow);alpha=max(alpha,glow);
           }
         }
-        gl_FragColor=vec4(col,alpha*opacity);
+        float rimFade=(1.-smoothstep(.83,1.,a))*smoothstep(0.,.055,age);
+        gl_FragColor=vec4(col,alpha*opacity*rimFade);
       }`,uniforms:{t:uniform},transparent:true,side:T.DoubleSide,depthWrite:false,
     polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
   });
@@ -61,8 +62,8 @@ function trails(scene){
     for(const f of race.racers){
       if(f.d<race.player.d-8||f.d>race.player.d+52)continue;
       const old=previous[f.index];
-      if(old&&f.d-.26-old.d<.33)continue;
-      const x=f.x,d=f.d-.26,point={d,x,t:race.time,y:R.height(x,d)+.02};
+      if(old&&f.d-.18-old.d<.33)continue;
+      const x=f.x,d=f.d-.18,point={d,x,t:race.time,y:R.height(x,d)+.039};
       previous[f.index]=point;
       if(!old||d-old.d>2||d<=old.d)continue;
       const mode=(f.index?0:4)+(f.mode==='slide'||f.boost>0||f.mode==='swim'?2:f.mode==='tuck'?1:0);
@@ -91,7 +92,7 @@ window.makeWake=function(scene){
         float a=1.-smoothstep(.12,.49,k);
         if(ink.y<-.5)a=pow(max(0.,1.-k*2.),1.65)*.58;
         else if(ink.y>1.5)a+=max(0.,1.-min(abs(uv.x),abs(uv.y))*19.)*(1.-2.*k);
-        gl_FragColor=vec4(c+vec3(.38*smoothstep(.19,.05,k)),a*ink.x);}`.replace('smoothstep(.19,.05,k)','(1.-smoothstep(.05,.19,k))'),
+        gl_FragColor=vec4(c+vec3(.38*(1.-smoothstep(.05,.19,k))),a*ink.x);}`,
     uniforms:{pixel},transparent:true,depthWrite:false});
   const foam=new T.Points(g,mat);foam.frustumCulled=false;foam.renderOrder=6;scene.add(foam);
   const items=[];let seed=777;
@@ -125,7 +126,7 @@ window.makeWake=function(scene){
     let count=0;
     for(let i=items.length-1;i>=0;i--){
       const q=items[i];q.a+=dt;
-      if(q.a>q.life||i>n){items[i]=items[items.length-1];items.pop();continue;}
+      if(q.a>q.life||i>=n){items[i]=items[items.length-1];items.pop();continue;}
       const a=q.a,b=a/q.life,yy=q.y+q.vy*a-(q.kind<0?.35:7)*a*a;
       xyz.setXYZ(count,q.x+q.vx*a,yy,-q.d-q.vd*a);
       meta.setXYZ(count++,q.w*(q.kind<0?.6+b:1),1-b*b,q.kind);
