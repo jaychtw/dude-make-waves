@@ -71,6 +71,9 @@ async function smoke(browser,touch){
         };
       });
       await press('resume');
+      // Pause has its own restart action. Wait for the finish announcement
+      // before inspecting the results screen and its Race Again action.
+      await page.waitForFunction(()=>/^(Place |Dawn\.)/.test(document.getElementById('status').textContent));
       await button('restart').waitFor();
       const phases=await page.evaluate(()=>[...new Set(window.passedZones)]);
       assert.deepEqual(phases,[0,1,2,3,4]);
