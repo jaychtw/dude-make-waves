@@ -1,0 +1,27 @@
+name: Check the moonlit beach racer
+
+on:
+  push:
+    branches: [review/moonlit-surf]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.cjs
+      - run: node tools/pack.cjs
+      - name: Test the offline edition in the runner's Chrome
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          node tests/browser.cjs

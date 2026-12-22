@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071e39">
+<meta name="description" content="Race 31 other hatchlings down moonlit dunes. Slide, duck the gulls and sprint through the surf before dawn.">
+<title>Dude, Make Waves!</title>
+<style>
+@font-face{font-family:Barlow;src:url('vendor/barlow.woff2') format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:Space;src:url('vendor/space.woff2') format('woff2');font-weight:800;font-display:swap}
+:root{background:#071e39;color:white;color-scheme:dark;font-family:Space,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body,main{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
+main{position:relative;isolation:isolate}
+canvas,nav{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+canvas{pointer-events:none}
+nav{z-index:4}
+button{position:absolute;appearance:none;cursor:pointer;touch-action:none;outline:none;border:0;background:none;color:transparent;padding:0;transform:translateZ(0);font:inherit}
+button:focus-visible{outline:3px solid white;outline-offset:2px;box-shadow:0 0 0 6px #0b7fa9;border-radius:8px}
+#status,h1,#guide{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#boot{position:absolute;inset:0;display:grid;place-items:center;z-index:7;background:#071e39;font:800 24px Barlow,sans-serif;letter-spacing:.05em;color:#ffcb18;padding:12%;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="game" aria-label="Dude, Make Waves!" aria-describedby="guide">
+<h1>Dude, Make Waves!</h1>
+<div id="guide">Choose a hatchling, then press Enter. Steer with Left or Right, hold Space to slide, and press Down to tuck. H opens help.</div>
+<canvas id="background" aria-hidden="true"></canvas>
+<canvas id="world" aria-hidden="true"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+<nav id="controls" aria-label="Game controls"></nav>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="boot">DUDE, MAKE WAVES!</div>
+<noscript>To play, enable JavaScript and WebGL in your browser.</noscript>
+</main>
+<img id="poster" src="assets/nest.webp" hidden alt="">
+<img id="logo" src="assets/logo.webp" hidden alt="">
+<img id="sky" src="assets/sea.webp" hidden alt="">
+<script src="vendor/three.min.js"></script>
+<script src="src/race.js"></script>
+<script src="src/turtles.js"></script>
+<script src="src/shore.js"></script>
+<script src="src/beach.js"></script>
+<script src="src/effects.js"></script>
+<script src="src/wildlife.js"></script>
+<script src="src/view.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/interface.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
